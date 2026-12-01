@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>VE 账号转换与加密</title>
+  <style>
+    :root { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:#17212f; background:#f5f7fa; --card:#fff; --border:#d6dde6; --muted:#617082; --input:#fff; --blue:#1976d2; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:28px 16px; }
+    main { max-width:800px; margin:auto; }
+    h1 { margin:0 0 8px; font-size:26px; }
+    p { line-height:1.6; }
+    .muted { color:var(--muted); font-size:14px; }
+    .card { padding:22px; margin-top:18px; border:1px solid var(--border); border-radius:12px; background:var(--card); }
+    fieldset { padding:0; border:0; margin:0 0 18px; }
+    legend { font-weight:600; margin-bottom:10px; }
+    .row { display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center; }
+    .row label { display:inline-flex; align-items:center; gap:6px; }
+    input[type="radio"] { accent-color:var(--blue); }
+    .field { display:block; font-weight:600; margin:16px 0 8px; }
+    textarea, input[type="text"] { width:100%; font:14px/1.6 ui-monospace,Consolas,monospace; color:inherit; background:var(--input); border:1px solid var(--border); border-radius:6px; padding:9px 11px; }
+    textarea { min-height:96px; resize:vertical; }
+    textarea[readonly] { min-height:110px; }
+    :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+    button,.button { border:0; border-radius:6px; padding:9px 14px; font:inherit; cursor:pointer; background:var(--blue); color:#fff; text-decoration:none; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .secondary { background:#64748b; }
+    .key { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
+    .key label { white-space:nowrap; font-size:14px; }
+    .key button { background:#b53b45; padding:8px 12px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+    #status { margin:14px 0 0; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    #status[data-error="true"] { color:#b91c1c; }
+    [hidden] { display:none !important; }
+    details { margin-top:18px; }
+    summary { font-weight:600; cursor:pointer; }
+    li { margin:10px 0; line-height:1.6; }
+    code { font:13px/1.6 ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }
+    a { color:var(--blue); }
+    #missing { padding-left:22px; }
+    #missing li { margin:6px 0; }
+    #missing code { white-space:pre-wrap; }
+    #recovery textarea { min-height:64px; }
+    .notice { padding:10px 12px; border-inline-start:3px solid #e0a02d; background:color-mix(in srgb,#e0a02d 9%,transparent); }
+    @media(prefers-color-scheme:dark) {
+      :root { color:#e3e9f0; background:#101720; --card:#18212d; --border:#38485b; --muted:#acb9c9; --input:#121b26; --blue:#2577c9; }
+      a { color:#79b7ff; }
+      #status[data-error="true"] { color:#ff9a9a; }
+    }
+  </style>
+  <script src="crypto.js" defer></script>
+  <script src="page.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>VE 账号转换与加密</h1>
+  <p class="muted">字典拼接和多密钥加密是两种独立算法，不保证结果相同。输入与计算均在本页本地处理，不会自动提交账号或登录平台。</p>
+  <section class="card">
+    <fieldset>
+      <legend>模式</legend>
+      <div class="row">
+        <label><input type="radio" name="mode" value="dictionary" checked>字典 → quickUsername</label>
+        <label><input type="radio" name="mode" value="encrypt">多密钥 DES 加密</label>
+      </div>
+    </fieldset>
+    <label class="field" for="source">账号 / 待转换文本</label>
+    <textarea id="source" placeholder="例如 24281271" spellcheck="false" autocomplete="off"></textarea>
+    <div id="dictionary-mode">
+      <p class="muted">账号去除首尾空白后，按 4 个 UTF-16 码元分组，在 <a href="../R005_P_DES.json" target="_blank" rel="noopener">R005_P_DES.json</a> 中查询并拼接。保留数字前导零；不按 UTF-8 或 GBK 字节分组。</p>
+      <button id="reload-dictionary" class="secondary" type="button">重新读取字典</button>
+      <span id="dictionary-status" class="muted" role="status">字典尚未读取</span>
+    </div>
+    <div id="encrypt-mode" hidden>
+      <p class="muted">按列表顺序依次使用每个密钥。明文与密钥各按 4 个 UTF-16 码元分块，不足 4 个补零；每个明文块输出 16 位大写十六进制。不是标准的三密钥 3DES-EDE。</p>
+      <div id="keys"></div>
+      <div class="actions">
+        <button id="add-key" class="secondary" type="button">添加密钥</button>
+        <button id="reset-keys" class="secondary" type="button">恢复默认密钥</button>
+      </div>
+    </div>
+    <div class="actions"><button id="convert" type="button">转换</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <label class="field" for="output">结果</label>
+    <textarea id="output" readonly spellcheck="false" placeholder="成功后在此显示完整密文"></textarea>
+    <div class="actions"><button id="copy" class="secondary" type="button" disabled>复制结果</button></div>
+    <div id="recovery" hidden>
+      <h2>缺失的分组</h2>
+      <ul id="missing"></ul>
+      <p class="notice">无法生成完整的 quickUsername，不会用部分结果代替。可按下方流程手动补齐；输入的补充仅在当前页面有效，不会修改网站上的字典。</p>
+      <ol>
+        <li>在能够访问校园平台的浏览器中，先登录 <a href="http://123.121.147.7:88/ve/" target="_blank" rel="noopener noreferrer">智慧课程平台</a>。无需在本工具中输入密码或 Cookie。</li>
+        <li>逐个打开上方对应分组的查询链接，或复制链接后在已登录的浏览器中打开。接口为 <code>R005_P.shtml?para=570820F5E1FC9260A1B9D87499FD2190AF113E5A83A421CC&amp;jrName=分组</code>，中文参数需使用 GBK 百分号编码。</li>
+        <li>读取响应中的 <code>jrName</code>（不是 <code>fhName</code>），应为 16 位十六进制密文。例如 <code>{"jrName":"9B401D2CF9AD28B9","fhName":""}</code>。将响应 JSON 或该字段值粘贴到分组下方，再点击「补齐并重新转换」。</li>
+        <li>若返回超时页或登录页，请先重新登录再查询。此页为 HTTPS，平台接口为 HTTP 且不允许跨域，因此本页不会自动请求该接口。</li>
+      </ol>
+      <button id="apply-missing" type="button">补齐并重新转换</button>
+    </div>
+    <details>
+      <summary>算法与输入说明</summary>
+      <p class="muted">字典模式与 BJTU 课程助手的 quickUsername 规则一致，只在字典中查找，不尝试猜测密钥。加密模式与平台登录脚本的 strEnc 一致，保留原文首尾空白，不进行 MD5 或 Base64 转换。空密钥必须移除或填写，重复密钥仍按出现次数使用。密钥不会写入浏览器存储。</p>
+      <p class="muted">来源：<a href="https://github.com/s1y4x1/BJTU-course-assistant" target="_blank" rel="noopener noreferrer">BJTU Course Assistant</a> 与 VE 平台登录脚本。</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>
