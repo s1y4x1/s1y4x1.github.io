@@ -7,6 +7,7 @@
   let dictionary;
   let loading;
   let revision = 0;
+  let conversionTimer;
   let missingGroups = [];
   let gbkMap;
   const mode = () => document.querySelector('input[name="mode"]:checked').value;
@@ -25,6 +26,13 @@
     status('');
   }
 
+  function scheduleConvert(event) {
+    clearTimeout(conversionTimer);
+    invalidate();
+    if (event?.isComposing) return;
+    conversionTimer = setTimeout(() => { void convert(); }, 150);
+  }
+
   function addKey(value = '') {
     const row = document.createElement('div');
     row.className = 'key';
@@ -37,7 +45,7 @@
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.textContent = '移除';
-    remove.onclick = () => { row.remove(); renumberKeys(); invalidate(); };
+    remove.onclick = () => { row.remove(); renumberKeys(); scheduleConvert(); };
     row.append(label, input, remove);
     $('keys').append(row);
     renumberKeys();
@@ -136,13 +144,14 @@
   }
 
   async function convert() {
+    clearTimeout(conversionTimer);
     invalidate();
     const current = revision;
     const selected = mode();
     const raw = $('source').value;
     const source = selected === 'dictionary' ? raw.trim() : raw;
     try {
-      if (!source.length) throw new Error('请先输入账号或待加密文本');
+      if (!source.length) return;
       let result;
       if (selected === 'dictionary') {
         status('正在查询字典…');
@@ -180,16 +189,22 @@
   }
 
   document.querySelectorAll('input[name="mode"]').forEach(input => input.addEventListener('change', () => {
-    invalidate();
     $('dictionary-mode').hidden = mode() !== 'dictionary';
     $('encrypt-mode').hidden = mode() !== 'encrypt';
+    void convert();
   }));
-  $('source').addEventListener('input', invalidate);
-  $('keys').addEventListener('input', invalidate);
-  $('add-key').onclick = () => { addKey(); invalidate(); $('keys').lastElementChild.querySelector('input').focus(); };
-  $('reset-keys').onclick = () => { $('keys').replaceChildren(); defaults.forEach(addKey); invalidate(); };
-  $('reload-dictionary').onclick = async () => { invalidate(); try { await loadDictionary(true); } catch (error) { status(error.message, true); } };
-  $('convert').onclick = convert;
+  for (const target of [$('source'), $('keys')]) {
+    target.addEventListener('input', scheduleConvert);
+    target.addEventListener('compositionend', scheduleConvert);
+  }
+  $('add-key').onclick = () => { addKey(); scheduleConvert(); $('keys').lastElementChild.querySelector('input').focus(); };
+  $('reset-keys').onclick = () => { $('keys').replaceChildren(); defaults.forEach(addKey); void convert(); };
+  $('reload-dictionary').onclick = async () => {
+    clearTimeout(conversionTimer);
+    invalidate();
+    try { await loadDictionary(true); void convert(); }
+    catch (error) { status(error.message, true); }
+  };
   $('copy').onclick = () => copyText($('output').value, '已复制结果');
   $('apply-missing').onclick = () => {
     try {
