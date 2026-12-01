@@ -606,5 +606,34 @@ function bt4ToHex(r) {
     }
     return a
 }
-global.VeDes = Object.freeze({encrypt});
+function decrypt(ciphertext, keys) {
+  if (!Array.isArray(keys) || !keys.length || keys.some(key => typeof key !== 'string' || !key.length)) {
+    throw new Error('请提供至少一个非空密钥');
+  }
+  if (!/^[0-9a-f]+$/i.test(ciphertext) || ciphertext.length % 16) {
+    throw new Error('密文必须是长度为 16 的倍数的十六进制文本');
+  }
+  const blocks = keys.flatMap(getKeyBytes).reverse();
+  let plaintext = '';
+  for (let offset = 0; offset < ciphertext.length; offset += 16) {
+    let bits = Array.from(ciphertext.slice(offset, offset + 16), digit => parseInt(digit, 16).toString(2).padStart(4, '0'))
+      .join('').split('').map(Number);
+    for (const key of blocks) {
+      const roundKeys = generateKeys(key);
+      const permuted = initPermute(bits);
+      let left = permuted.slice(0, 32), right = permuted.slice(32);
+      for (let round = 15; round >= 0; round--) {
+        [left, right] = [right, xor(pPermute(sBoxPermute(xor(expandPermute(right), roundKeys[round]))), left)];
+      }
+      bits = finallyPermute(right.concat(left));
+    }
+    for (let start = 0; start < 64; start += 16) {
+      plaintext += String.fromCharCode(parseInt(bits.slice(start, start + 16).join(''), 2));
+    }
+  }
+  plaintext = plaintext.replace(/\0+$/, '');
+  if (encrypt(plaintext, keys) !== ciphertext.toUpperCase()) throw new Error('解密后的分块结构无效，请核对密文和密钥');
+  return plaintext;
+}
+global.VeDes = Object.freeze({encrypt, decrypt});
 })(globalThis);

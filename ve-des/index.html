@@ -22,7 +22,7 @@
     .field { display:block; font-weight:600; margin:16px 0 8px; }
     textarea, input[type="text"] { width:100%; font:14px/1.6 ui-monospace,Consolas,monospace; color:inherit; background:var(--input); border:1px solid var(--border); border-radius:6px; padding:9px 11px; }
     textarea { min-height:96px; resize:vertical; }
-    textarea[readonly] { min-height:110px; }
+    #output { min-height:110px; }
     :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
     button,.button { border:0; border-radius:6px; padding:9px 14px; font:inherit; cursor:pointer; background:var(--blue); color:#fff; text-decoration:none; }
     button:disabled { opacity:.5; cursor:not-allowed; }
@@ -81,8 +81,9 @@
       </div>
     </div>
     <p id="status" role="status" aria-live="polite"></p>
-    <label class="field" for="output">结果</label>
-    <textarea id="output" readonly spellcheck="false" placeholder="成功后在此显示完整密文"></textarea>
+    <label class="field" for="output">密文 / 结果</label>
+    <textarea id="output" spellcheck="false" placeholder="输入账号自动加密；在此输入密文自动反向转换"></textarea>
+    <p class="muted">编辑任意一侧会自动更新另一侧；更改密钥或模式时按最后编辑的一侧转换。字典反查仅支持已收录且唯一匹配的分组。多密钥解密会去除末尾补零，无法区分原文自带的末尾零字符；DES 无认证，错误密钥也可能产生乱码，重新加密一致并不代表密钥正确。</p>
     <div class="actions">
       <button id="copy" class="secondary" type="button" disabled>复制结果</button>
       <button id="open-login" type="button" disabled>打开登录页面</button>

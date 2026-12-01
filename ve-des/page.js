@@ -8,6 +8,8 @@
   let loading;
   let revision = 0;
   let conversionTimer;
+  let direction = 'forward';
+  let reverseDictionary;
   let missingGroups = [];
   let gbkMap;
   const mode = () => document.querySelector('input[name="mode"]:checked').value;
@@ -20,7 +22,7 @@
 
   function invalidate() {
     revision++;
-    $('output').value = '';
+    $(direction === 'reverse' ? 'source' : 'output').value = '';
     $('copy').disabled = true;
     $('open-login').disabled = true;
     $('open-login').hidden = mode() !== 'dictionary';
@@ -30,6 +32,8 @@
 
   function scheduleConvert(event) {
     clearTimeout(conversionTimer);
+    if (event?.target === $('source')) direction = 'forward';
+    if (event?.target === $('output')) direction = 'reverse';
     invalidate();
     if (event?.isComposing) return;
     conversionTimer = setTimeout(() => { void convert(); }, 150);
@@ -77,6 +81,7 @@
       const data = await response.json();
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('字典格式无效');
       dictionary = data;
+      reverseDictionary = undefined;
       $('dictionary-status').textContent = '已读取 ' + Object.keys(data).length.toLocaleString() + ' 个分组';
       return data;
     })().catch(error => {
@@ -150,6 +155,10 @@
     invalidate();
     const current = revision;
     const selected = mode();
+    if (direction === 'reverse') {
+      await reverse(current, selected);
+      return;
+    }
     const raw = $('source').value;
     const source = selected === 'dictionary' ? raw.trim() : raw;
     try {
@@ -186,6 +195,52 @@
     }
   }
 
+  async function reverse(current, selected) {
+    const cipher = $('output').value.trim().toUpperCase();
+    if (!cipher) return;
+    try {
+      if (!/^[0-9A-F]+$/.test(cipher) || cipher.length % 16) throw new Error('密文必须是长度为 16 的倍数的十六进制文本');
+      let result;
+      if (selected === 'dictionary') {
+        status('正在反查字典…');
+        let data;
+        try { data = await loadDictionary(); }
+        catch (error) { if (!supplemental.size) throw error; data = {}; }
+        if (current !== revision) return;
+        if (!reverseDictionary) {
+          reverseDictionary = new Map();
+          const entries = new Map([...Object.entries(data), ...supplemental]);
+          for (const [group, value] of entries) {
+            if (!group.length || group.length > 4 || !validCipher(value)) continue;
+            const block = value.toUpperCase();
+            if (!reverseDictionary.has(block)) reverseDictionary.set(block, []);
+            reverseDictionary.get(block).push(group);
+          }
+        }
+        const groups = [], issues = [];
+        const count = cipher.length / 16;
+        for (let offset = 0; offset < cipher.length; offset += 16) {
+          const block = cipher.slice(offset, offset + 16);
+          const candidates = (reverseDictionary.get(block) || []).filter(group => offset + 16 === cipher.length || group.length === 4);
+          if (candidates.length === 1) groups.push(candidates[0]);
+          else issues.push('第 ' + (offset / 16 + 1) + ' 块 ' + block + (candidates.length ? ' 存在多个匹配：' + candidates.map(value => JSON.stringify(value)).join('、') : '：字典中没有匹配的分组'));
+        }
+        if (issues.length) throw new Error(issues.join('\n'));
+        result = groups.join('');
+        status('反向转换完成 · ' + count + ' 个分组');
+      } else {
+        const keys = [...$('keys').querySelectorAll('input')].map(input => input.value);
+        result = VeDes.decrypt(cipher, keys);
+        status('解密完成 · ' + keys.length + ' 个密钥（请核对原文，DES 不验证密钥正确性）');
+      }
+      $('source').value = result;
+      $('copy').disabled = false;
+      $('open-login').disabled = selected !== 'dictionary';
+    } catch (error) {
+      if (current === revision) status(error.message || String(error), true);
+    }
+  }
+
   async function copyText(value, message) {
     try { await navigator.clipboard.writeText(value); status(message); }
     catch { status('复制失败，请手动选择文本复制', true); }
@@ -196,7 +251,7 @@
     $('encrypt-mode').hidden = mode() !== 'encrypt';
     void convert();
   }));
-  for (const target of [$('source'), $('keys')]) {
+  for (const target of [$('source'), $('output'), $('keys')]) {
     target.addEventListener('input', scheduleConvert);
     target.addEventListener('compositionend', scheduleConvert);
   }
@@ -210,7 +265,7 @@
   };
   $('copy').onclick = () => copyText($('output').value, '已复制结果');
   $('open-login').onclick = () => {
-    const value = $('output').value;
+    const value = $('output').value.trim().toUpperCase();
     if (mode() !== 'dictionary' || !value || $('open-login').disabled) return;
     window.open('http://123.121.147.7:88/ve/s.shtml?loginType=2&login=main_2&username=' + encodeURIComponent(value), '_blank', 'noopener,noreferrer');
   };
@@ -223,6 +278,7 @@
         return [group, value.toUpperCase()];
       });
       additions.forEach(([group, value]) => supplemental.set(group, value));
+      reverseDictionary = undefined;
       void convert();
     } catch (error) { status(error.message, true); }
   };
