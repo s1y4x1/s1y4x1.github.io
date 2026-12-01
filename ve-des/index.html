@@ -61,7 +61,7 @@
     <fieldset>
       <legend>模式</legend>
       <div class="row">
-        <label><input type="radio" name="mode" value="dictionary" checked>字典 → quickUsername</label>
+        <label><input type="radio" name="mode" value="dictionary" checked>字典</label>
         <label><input type="radio" name="mode" value="encrypt">多密钥 DES 加密</label>
       </div>
     </fieldset>
@@ -83,7 +83,10 @@
     <p id="status" role="status" aria-live="polite"></p>
     <label class="field" for="output">结果</label>
     <textarea id="output" readonly spellcheck="false" placeholder="成功后在此显示完整密文"></textarea>
-    <div class="actions"><button id="copy" class="secondary" type="button" disabled>复制结果</button></div>
+    <div class="actions">
+      <button id="copy" class="secondary" type="button" disabled>复制结果</button>
+      <button id="open-login" type="button" disabled>打开登录页面</button>
+    </div>
     <div id="recovery" hidden>
       <h2>缺失的分组</h2>
       <ul id="missing"></ul>

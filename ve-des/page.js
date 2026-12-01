@@ -22,6 +22,8 @@
     revision++;
     $('output').value = '';
     $('copy').disabled = true;
+    $('open-login').disabled = true;
+    $('open-login').hidden = mode() !== 'dictionary';
     $('recovery').hidden = true;
     status('');
   }
@@ -178,6 +180,7 @@
       }
       $('output').value = result;
       $('copy').disabled = false;
+      $('open-login').disabled = selected !== 'dictionary';
     } catch (error) {
       if (revision === current) status(error.message || String(error), true);
     }
@@ -206,6 +209,11 @@
     catch (error) { status(error.message, true); }
   };
   $('copy').onclick = () => copyText($('output').value, '已复制结果');
+  $('open-login').onclick = () => {
+    const value = $('output').value;
+    if (mode() !== 'dictionary' || !value || $('open-login').disabled) return;
+    window.open('http://123.121.147.7:88/ve/s.shtml?loginType=2&login=main_2&username=' + encodeURIComponent(value), '_blank', 'noopener,noreferrer');
+  };
   $('apply-missing').onclick = () => {
     try {
       const additions = missingGroups.map((group, index) => {
