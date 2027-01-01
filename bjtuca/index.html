@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#103d56">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; object-src 'none'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <title>BJTU 课程助手</title>
+  <style>
+    body{margin:0;color-scheme:light dark;background:Canvas;color:CanvasText;font:16px/1.6 system-ui}
+    main{display:grid;place-items:center;height:100dvh}
+    article{max-width:32em;padding:24px}
+    button{background:#005ecc;color:white;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+  </style>
+  <script defer src="install.js"></script>
+</head>
+<body>
+  <main id="course-app"><article>
+    <h1>BJTU 课程助手</h1>
+    <p>请在当前浏览器中安装并启用最新版课程助手扩展，然后刷新此页。</p>
+    <button id="install" hidden>安装课程助手</button>
+    <a href="https://github.com/s1y4x1/BJTU-course-assistant#快速开始">查看安装说明</a>
+  </article></main>
+</body>
+</html>
