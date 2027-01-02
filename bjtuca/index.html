@@ -7,7 +7,8 @@
   <meta name="theme-color" content="#101827" media="(prefers-color-scheme:dark)">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; object-src 'none'">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg">
+  <link rel="icon" type="image/png" sizes="16x16" href="16.png">
+  <link rel="icon" type="image/png" sizes="128x128" href="128.png">
   <title>BJTU 课程助手</title>
   <style>
     :root{color-scheme:light dark;--base:#f9f9f9;--accent:#007aff;--muted:#52647a}
@@ -19,7 +20,8 @@
     main{display:grid;place-items:center;min-height:100dvh}
     article{width:min(360px,calc(100% - 40px));text-align:center;padding-block:24px}
     img{display:block;margin:auto;border-radius:22px;box-shadow:0 12px 30px #0f172a30}
-    h1{font-size:24px;line-height:1.2;letter-spacing:.02em;margin:18px 0}
+    h1{font-size:24px;line-height:1.2;letter-spacing:.02em;margin:16px 0}
+    #app-splash-version:not(:empty){font-size:12px;line-height:1.2;color:light-dark(#64748b,#94a3b8);margin:-6px 0 16px}
     .track{height:6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 15%,transparent);overflow:hidden}
     .track::before{content:"";display:block;height:100%;width:40%;border-radius:inherit;background:var(--accent);animation:scan 1.2s linear infinite}
     @keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
@@ -32,8 +34,9 @@
 </head>
 <body>
   <main id="course-app"><article>
-    <img src="icon.svg" alt="" width="96" height="96">
+    <img src="128.png" alt="" width="96" height="96">
     <h1>BJTU 课程助手</h1>
+    <div id="app-splash-version"></div>
     <div class="track" role="progressbar" aria-label="正在连接扩展" hidden></div>
     <p role="status">请在当前浏览器中安装并启用最新版课程助手扩展，然后刷新此页。</p>
     <div class="actions">

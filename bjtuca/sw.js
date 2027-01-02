@@ -1,5 +1,5 @@
 const cacheName = 'bjtuca-shell-v1';
-const assets = ['./','./?launch=1','install.js','manifest.webmanifest','icon.svg'];
+const assets = ['./','./?launch=1','install.js','manifest.webmanifest','icon.svg','16.png','128.png'];
 self.addEventListener('install',event => event.waitUntil(
   caches.open(cacheName).then(cache => cache.addAll(assets)).then(()=>self.skipWaiting())
 ));
