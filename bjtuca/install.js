@@ -1,3 +1,20 @@
+const versionLine = document.getElementById('app-splash-version');
+if (versionLine) {
+  try {
+    const cached = localStorage.getItem('bjtuca.releaseVersion');
+    if (cached) versionLine.textContent = '版本 ' + cached;
+  } catch {}
+  fetch('../release.json', {cache:'no-cache'})
+    .then(response => response.ok ? response.json() : null)
+    .then(release => {
+      if (!release?.ver) return;
+      const version = [release.ver, release.name].filter(Boolean).join(' ');
+      versionLine.textContent = '版本 ' + version;
+      localStorage.setItem('bjtuca.releaseVersion', version);
+    })
+    .catch(() => {}); // Offline: keep the cached or bundled release name.
+}
+
 const statusText = document.querySelector('p');
 const track = document.querySelector('.track');
 const actions = document.querySelector('.actions');
